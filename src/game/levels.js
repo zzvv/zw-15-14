@@ -1,0 +1,257 @@
+export const LEVELS = [
+  {
+    id: 1,
+    name: '初识光路',
+    description: '让光线直接照射到目标上',
+    width: 900,
+    height: 640,
+    sources: [{ id: 's1', x: 120, y: 320, angle: 0, color: 'white' }],
+    targets: [{ id: 't1', x: 780, y: 320, requiredColor: 'white', radius: 28 }],
+    walls: [],
+    fixedMirrors: [],
+    fixedPrisms: [],
+    fixedSplitters: [],
+    fixedFilters: [],
+    fixedPortals: [],
+    inventory: [],
+    hints: ['这道光是直线传播的', '看！目标已经被照亮了'],
+  },
+  {
+    id: 2,
+    name: '镜面反射',
+    description: '用镜子改变光的方向',
+    width: 900,
+    height: 640,
+    sources: [{ id: 's1', x: 120, y: 160, angle: Math.PI / 2, color: 'white' }],
+    targets: [{ id: 't1', x: 780, y: 500, requiredColor: 'white', radius: 28 }],
+    walls: [
+      { id: 'w1', p1: { x: 400, y: 0 }, p2: { x: 400, y: 400 } },
+    ],
+    fixedMirrors: [],
+    fixedPrisms: [],
+    fixedSplitters: [],
+    fixedFilters: [],
+    fixedPortals: [],
+    inventory: [
+      { type: 'mirror', count: 1 },
+    ],
+    hints: ['镜子可以反射光线', '把镜子放在光路中间试试'],
+  },
+  {
+    id: 3,
+    name: '两次转折',
+    description: '需要两面镜子才能把光送到目标',
+    width: 900,
+    height: 640,
+    sources: [{ id: 's1', x: 100, y: 100, angle: 0, color: 'white' }],
+    targets: [{ id: 't1', x: 800, y: 100, requiredColor: 'white', radius: 28 }],
+    walls: [
+      { id: 'w1', p1: { x: 0, y: 250 }, p2: { x: 700, y: 250 } },
+      { id: 'w2', p1: { x: 200, y: 250 }, p2: { x: 200, y: 640 } },
+    ],
+    fixedMirrors: [],
+    fixedPrisms: [],
+    fixedSplitters: [],
+    fixedFilters: [],
+    fixedPortals: [],
+    inventory: [
+      { type: 'mirror', count: 2 },
+    ],
+    hints: ['光先向下，再向右，再向上', '合理利用两面镜子的角度'],
+  },
+  {
+    id: 4,
+    name: '色彩过滤',
+    description: '目标只接受红光，过滤掉多余的颜色',
+    width: 900,
+    height: 640,
+    sources: [{ id: 's1', x: 100, y: 320, angle: 0, color: 'white' }],
+    targets: [{ id: 't1', x: 780, y: 320, requiredColor: 'red', radius: 28 }],
+    walls: [],
+    fixedMirrors: [],
+    fixedPrisms: [],
+    fixedSplitters: [],
+    fixedFilters: [],
+    fixedPortals: [],
+    inventory: [
+      { type: 'filter', count: 1, filterColor: 'red' },
+    ],
+    hints: ['白光包含所有颜色', '红色过滤器只允许红光通过'],
+  },
+  {
+    id: 5,
+    name: '分光之道',
+    description: '用一个光源同时点亮两个目标',
+    width: 900,
+    height: 640,
+    sources: [{ id: 's1', x: 100, y: 320, angle: 0, color: 'white' }],
+    targets: [
+      { id: 't1', x: 780, y: 200, requiredColor: 'white', radius: 25 },
+      { id: 't2', x: 780, y: 440, requiredColor: 'white', radius: 25 },
+    ],
+    walls: [],
+    fixedMirrors: [],
+    fixedPrisms: [],
+    fixedSplitters: [],
+    fixedFilters: [],
+    fixedPortals: [],
+    inventory: [
+      { type: 'splitter', count: 1 },
+      { type: 'mirror', count: 2 },
+    ],
+    hints: ['分光器可以把一束光分成两束', '一束反射，一束透射过去'],
+  },
+  {
+    id: 6,
+    name: '棱镜分色',
+    description: '用棱镜把白光分成彩虹，点亮三个目标',
+    width: 900,
+    height: 640,
+    sources: [{ id: 's1', x: 100, y: 320, angle: 0, color: 'white' }],
+    targets: [
+      { id: 't1', x: 780, y: 180, requiredColor: 'red', radius: 24 },
+      { id: 't2', x: 780, y: 320, requiredColor: 'green', radius: 24 },
+      { id: 't3', x: 780, y: 460, requiredColor: 'blue', radius: 24 },
+    ],
+    walls: [],
+    fixedMirrors: [
+      { id: 'fm1', x: 500, y: 180, angle: Math.PI / 4, length: 60 },
+      { id: 'fm2', x: 500, y: 460, angle: -Math.PI / 4, length: 60 },
+    ],
+    fixedPrisms: [],
+    fixedSplitters: [],
+    fixedFilters: [],
+    fixedPortals: [],
+    inventory: [
+      { type: 'prism', count: 1 },
+      { type: 'mirror', count: 2 },
+    ],
+    hints: ['棱镜可以把白光分解成红、绿、蓝', '中间的目标接收绿色光'],
+  },
+  {
+    id: 7,
+    name: '穿越之门',
+    description: '利用传送门把光送到障碍物后面',
+    width: 900,
+    height: 640,
+    sources: [{ id: 's1', x: 80, y: 320, angle: 0, color: 'white' }],
+    targets: [{ id: 't1', x: 820, y: 320, requiredColor: 'white', radius: 28 }],
+    walls: [
+      { id: 'w1', p1: { x: 0, y: 200 }, p2: { x: 900, y: 200 } },
+      { id: 'w2', p1: { x: 0, y: 440 }, p2: { x: 900, y: 440 } },
+    ],
+    fixedMirrors: [],
+    fixedPrisms: [],
+    fixedSplitters: [],
+    fixedFilters: [],
+    fixedPortals: [
+      { id: 'p1', x: 300, y: 320, pairId: 0, radius: 20 },
+      { id: 'p2', x: 600, y: 320, pairId: 0, radius: 20 },
+    ],
+    inventory: [
+      { type: 'mirror', count: 2 },
+    ],
+    hints: ['光进入传送门后会从另一个出来', '方向保持不变'],
+  },
+  {
+    id: 8,
+    name: '双色谜题',
+    description: '混合两种颜色，点亮紫色目标',
+    width: 900,
+    height: 640,
+    sources: [
+      { id: 's1', x: 100, y: 200, angle: 0, color: 'red' },
+      { id: 's2', x: 100, y: 440, angle: 0, color: 'blue' },
+    ],
+    targets: [{ id: 't1', x: 780, y: 320, requiredColor: 'magenta', radius: 30 }],
+    walls: [
+      { id: 'w1', p1: { x: 400, y: 0 }, p2: { x: 400, y: 260 } },
+      { id: 'w2', p1: { x: 400, y: 380 }, p2: { x: 400, y: 640 } },
+    ],
+    fixedMirrors: [],
+    fixedPrisms: [],
+    fixedSplitters: [],
+    fixedFilters: [],
+    fixedPortals: [],
+    inventory: [
+      { type: 'mirror', count: 3 },
+      { type: 'splitter', count: 1 },
+    ],
+    hints: ['红色 + 蓝色 = 紫色(洋红)', '需要让红光和蓝光同时照到目标上'],
+  },
+  {
+    id: 9,
+    name: '精密反射',
+    description: '三面镜子，精确角度是关键',
+    width: 900,
+    height: 640,
+    sources: [{ id: 's1', x: 80, y: 580, angle: -Math.PI / 2, color: 'white' }],
+    targets: [{ id: 't1', x: 820, y: 60, requiredColor: 'white', radius: 26 }],
+    walls: [
+      { id: 'w1', p1: { x: 200, y: 200 }, p2: { x: 200, y: 640 } },
+      { id: 'w2', p1: { x: 500, y: 0 }, p2: { x: 500, y: 400 } },
+      { id: 'w3', p1: { x: 700, y: 100 }, p2: { x: 900, y: 100 } },
+    ],
+    fixedMirrors: [],
+    fixedPrisms: [],
+    fixedSplitters: [],
+    fixedFilters: [],
+    fixedPortals: [],
+    inventory: [
+      { type: 'mirror', count: 3 },
+    ],
+    hints: ['光线需要拐三个弯', '每面镜子的角度都很关键'],
+  },
+  {
+    id: 10,
+    name: '终极工程师',
+    description: '综合运用所有光学元件',
+    width: 900,
+    height: 640,
+    sources: [{ id: 's1', x: 60, y: 320, angle: 0, color: 'white' }],
+    targets: [
+      { id: 't1', x: 820, y: 150, requiredColor: 'red', radius: 24 },
+      { id: 't2', x: 820, y: 320, requiredColor: 'yellow', radius: 24 },
+      { id: 't3', x: 820, y: 490, requiredColor: 'cyan', radius: 24 },
+    ],
+    walls: [
+      { id: 'w1', p1: { x: 350, y: 0 }, p2: { x: 350, y: 250 } },
+      { id: 'w2', p1: { x: 350, y: 390 }, p2: { x: 350, y: 640 } },
+    ],
+    fixedMirrors: [
+      { id: 'fm1', x: 600, y: 80, angle: Math.PI / 3, length: 50 },
+    ],
+    fixedPrisms: [],
+    fixedSplitters: [],
+    fixedFilters: [],
+    fixedPortals: [
+      { id: 'p1', x: 450, y: 320, pairId: 0, radius: 18 },
+      { id: 'p2', x: 750, y: 320, pairId: 0, radius: 18 },
+    ],
+    inventory: [
+      { type: 'prism', count: 1 },
+      { type: 'mirror', count: 3 },
+      { type: 'filter', count: 2, filterColor: 'green' },
+      { type: 'splitter', count: 1 },
+    ],
+    hints: [
+      '白光→棱镜→分色→过滤→反射→传送门',
+      '黄色 = 红 + 绿，青色 = 绿 + 蓝',
+      '传送门可以绕过墙壁',
+    ],
+  },
+];
+
+export function getLevelProgress() {
+  try {
+    const raw = localStorage.getItem('optical-engineer-progress');
+    if (!raw) return { completed: [], current: 1 };
+    return JSON.parse(raw);
+  } catch {
+    return { completed: [], current: 1 };
+  }
+}
+
+export function saveLevelProgress(progress) {
+  localStorage.setItem('optical-engineer-progress', JSON.stringify(progress));
+}

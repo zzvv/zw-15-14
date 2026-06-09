@@ -1,0 +1,62 @@
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #0f0f1a;
+  color: #e0e0e0;
+  font-family: 'Fira Code', monospace;
+  overflow: hidden;
+  user-select: none;
+}
+
+.canvas-container {
+  box-shadow: 0 0 40px rgba(0, 122, 255, 0.15), inset 0 0 60px rgba(0,0,0,0.5);
+  border: 1px solid #2d2d44;
+}
+
+.laser-glow-red {
+  box-shadow: 0 0 12px rgba(255, 59, 48, 0.6);
+}
+
+.laser-glow-green {
+  box-shadow: 0 0 12px rgba(52, 199, 89, 0.6);
+}
+
+.laser-glow-blue {
+  box-shadow: 0 0 12px rgba(0, 122, 255, 0.6);
+}
+
+.laser-glow-white {
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@keyframes target-activate {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+.target-activated {
+  animation: target-activate 0.4s ease-out;
+}
+
+@keyframes slide-in {
+  from { transform: translateX(-20px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.slide-in {
+  animation: slide-in 0.3s ease-out;
+}
