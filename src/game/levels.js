@@ -1,4 +1,5 @@
-import { getLevelProgress as getProgress, saveLevelProgress as saveProgress } from './storage'
+import { getLevelProgress as getProgress, saveLevelProgress as saveProgress, normalizeProgress } from './storage'
+export * from './storage'
 
 export const LEVELS = [
   {
@@ -245,9 +246,9 @@ export const LEVELS = [
 ];
 
 export function getLevelProgress() {
-  return getProgress();
+  return getProgress(LEVELS.length);
 }
 
 export function saveLevelProgress(progress) {
-  saveProgress(progress);
+  saveProgress(progress, LEVELS.length);
 }

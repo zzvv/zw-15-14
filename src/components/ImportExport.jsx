@@ -43,9 +43,11 @@ export default function ImportExport({ currentProgress, onProgressUpdate }) {
     }
 
     const imported = parseResult.data
-    const newCompleted = imported.completed.filter(id => !currentProgress.completed.includes(id))
+    const mergedPreview = mergeProgress(currentProgress, imported, LEVELS.length)
 
-    if (newCompleted.length === 0 && imported.current <= currentProgress.current) {
+    const newLevels = mergedPreview.completed.length - currentProgress.completed.length
+
+    if (newLevels <= 0 && mergedPreview.current <= currentProgress.current) {
       showStatus('info', '导入的进度没有新内容，无需更新')
       e.target.value = ''
       return
@@ -54,7 +56,8 @@ export default function ImportExport({ currentProgress, onProgressUpdate }) {
     setShowConfirm({
       type: 'import',
       imported,
-      newCount: newCompleted.length,
+      merged: mergedPreview,
+      newCount: Math.max(0, newLevels),
       existingCount: currentProgress.completed.length,
     })
     e.target.value = ''
@@ -63,12 +66,12 @@ export default function ImportExport({ currentProgress, onProgressUpdate }) {
   const confirmImport = () => {
     if (!showConfirm || showConfirm.type !== 'import') return
 
-    const merged = mergeProgress(currentProgress, showConfirm.imported, LEVELS.length)
-    saveLevelProgress(merged)
+    const merged = showConfirm.merged
+    saveLevelProgress(merged, LEVELS.length)
     onProgressUpdate?.(merged)
 
-    const newLevels = showConfirm.newCount
-    showStatus('success', `导入成功！新增 ${newLevels} 个通关记录，当前共 ${merged.completed.length} 个`)
+    const newLevels = merged.completed.length - currentProgress.completed.length
+    showStatus('success', `导入成功！新增 ${Math.max(0, newLevels)} 个通关记录，当前共 ${merged.completed.length} 个`)
     setShowConfirm(null)
   }
 

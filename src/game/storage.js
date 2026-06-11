@@ -2,30 +2,74 @@ export const STORAGE_KEY = 'optical-engineer-progress'
 export const DATA_VERSION = 1
 export const EXPORT_FILE_EXT = '.optp'
 
-export function validateProgress(data) {
+export function validateProgress(data, totalLevels) {
   if (!data || typeof data !== 'object') {
     return { valid: false, error: '无效的数据格式' }
   }
   if (!data.completed || !Array.isArray(data.completed)) {
     return { valid: false, error: '缺少 completed 数组字段' }
   }
-  if (typeof data.current !== 'number' || data.current < 1) {
+  if (typeof data.current !== 'number' || data.current < 1 || !Number.isInteger(data.current)) {
     return { valid: false, error: 'current 字段无效' }
   }
-  if (!data.completed.every(id => typeof id === 'number' && Number.isInteger(id))) {
+  if (!data.completed.every(id => typeof id === 'number' && Number.isInteger(id) && id >= 1)) {
     return { valid: false, error: 'completed 数组包含无效元素' }
+  }
+  if (typeof totalLevels === 'number' && totalLevels > 0) {
+    if (data.current > totalLevels + 1) {
+      return { valid: false, error: `解锁进度超出当前关卡范围（最大 ${totalLevels + 1}）` }
+    }
+    const outOfRange = data.completed.filter(id => id > totalLevels)
+    if (outOfRange.length > 0) {
+      return { valid: false, error: `通关记录包含超出范围的关卡（第 ${outOfRange[0]} 关）` }
+    }
   }
   return { valid: true }
 }
 
-export function getLevelProgress() {
+export function normalizeProgress(progress, totalLevels) {
+  const completed = [...(progress.completed || [])]
+    .filter(id => typeof id === 'number' && Number.isInteger(id) && id >= 1 && id <= totalLevels)
+
+  const uniqueCompleted = Array.from(new Set(completed))
+  uniqueCompleted.sort((a, b) => a - b)
+
+  let maxContinuous = 0
+  for (let i = 0; i < uniqueCompleted.length; i++) {
+    if (uniqueCompleted[i] === i + 1) {
+      maxContinuous = i + 1
+    } else {
+      break
+    }
+  }
+
+  const validCompleted = uniqueCompleted.filter(id => id <= maxContinuous)
+
+  const rawCurrent = typeof progress.current === 'number' ? progress.current : 1
+  const maxCurrentFromCompleted = maxContinuous + 1
+  const current = Math.min(
+    Math.max(1, Math.min(rawCurrent, maxCurrentFromCompleted)),
+    totalLevels + 1
+  )
+
+  return {
+    completed: validCompleted,
+    current,
+    version: DATA_VERSION,
+  }
+}
+
+export function getLevelProgress(totalLevels) {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return { completed: [], current: 1, version: DATA_VERSION }
     const parsed = JSON.parse(raw)
-    const result = validateProgress(parsed)
+    const result = validateProgress(parsed, totalLevels)
     if (!result.valid) {
       return { completed: [], current: 1, version: DATA_VERSION }
+    }
+    if (typeof totalLevels === 'number' && totalLevels > 0) {
+      return normalizeProgress(parsed, totalLevels)
     }
     return { version: DATA_VERSION, ...parsed }
   } catch {
@@ -33,31 +77,34 @@ export function getLevelProgress() {
   }
 }
 
-export function saveLevelProgress(progress) {
-  const dataToSave = {
+export function saveLevelProgress(progress, totalLevels) {
+  let dataToSave = {
     completed: progress.completed || [],
     current: progress.current || 1,
     version: DATA_VERSION,
     exportedAt: Date.now(),
+  }
+  if (typeof totalLevels === 'number' && totalLevels > 0) {
+    dataToSave = normalizeProgress(dataToSave, totalLevels)
+    dataToSave.exportedAt = Date.now()
   }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave))
 }
 
 export function mergeProgress(existing, imported, totalLevels) {
   const mergedCompleted = Array.from(new Set([...(existing.completed || []), ...(imported.completed || [])]))
-  mergedCompleted.sort((a, b) => a - b)
 
-  const maxValidCurrent = Math.min(
-    Math.max(existing.current || 1, imported.current || 1, mergedCompleted.length + 1),
-    totalLevels + 1
-  )
+  const rawCurrent = Math.max(existing.current || 1, imported.current || 1)
 
-  const cleanedCompleted = mergedCompleted.filter(id => id >= 1 && id <= totalLevels)
+  const rawMerged = {
+    completed: mergedCompleted,
+    current: rawCurrent,
+  }
+
+  const normalized = normalizeProgress(rawMerged, totalLevels)
 
   return {
-    completed: cleanedCompleted,
-    current: maxValidCurrent,
-    version: DATA_VERSION,
+    ...normalized,
     mergedAt: Date.now(),
   }
 }
@@ -88,9 +135,9 @@ export function parseImportData(fileContent, totalLevels) {
     }
 
     if (typeof data.version === 'undefined' && data.completed) {
-      const result = validateProgress(data)
+      const result = validateProgress(data, totalLevels)
       if (!result.valid) {
-        return { success: false, error: result.error }
+        return { success: false, error: `存档格式不匹配：${result.error}` }
       }
       return {
         success: true,
@@ -103,7 +150,7 @@ export function parseImportData(fileContent, totalLevels) {
     }
 
     if (typeof data.version !== 'number' || data.version < 0) {
-      return { success: false, error: '无效的版本号' }
+      return { success: false, error: '存档格式不匹配：无效的版本号' }
     }
 
     if (data.version > DATA_VERSION) {
@@ -114,12 +161,12 @@ export function parseImportData(fileContent, totalLevels) {
     }
 
     if (!data.progress || typeof data.progress !== 'object') {
-      return { success: false, error: '缺少 progress 字段' }
+      return { success: false, error: '存档格式不匹配：缺少 progress 字段' }
     }
 
-    const result = validateProgress(data.progress)
+    const result = validateProgress(data.progress, totalLevels)
     if (!result.valid) {
-      return { success: false, error: result.error }
+      return { success: false, error: `存档格式不匹配：${result.error}` }
     }
 
     if (data.totalLevels && data.totalLevels > totalLevels) {
