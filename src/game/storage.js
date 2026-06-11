@@ -1,0 +1,206 @@
+export const STORAGE_KEY = 'optical-engineer-progress'
+export const DATA_VERSION = 1
+export const EXPORT_FILE_EXT = '.optp'
+
+export function validateProgress(data) {
+  if (!data || typeof data !== 'object') {
+    return { valid: false, error: '无效的数据格式' }
+  }
+  if (!data.completed || !Array.isArray(data.completed)) {
+    return { valid: false, error: '缺少 completed 数组字段' }
+  }
+  if (typeof data.current !== 'number' || data.current < 1) {
+    return { valid: false, error: 'current 字段无效' }
+  }
+  if (!data.completed.every(id => typeof id === 'number' && Number.isInteger(id))) {
+    return { valid: false, error: 'completed 数组包含无效元素' }
+  }
+  return { valid: true }
+}
+
+export function getLevelProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return { completed: [], current: 1, version: DATA_VERSION }
+    const parsed = JSON.parse(raw)
+    const result = validateProgress(parsed)
+    if (!result.valid) {
+      return { completed: [], current: 1, version: DATA_VERSION }
+    }
+    return { version: DATA_VERSION, ...parsed }
+  } catch {
+    return { completed: [], current: 1, version: DATA_VERSION }
+  }
+}
+
+export function saveLevelProgress(progress) {
+  const dataToSave = {
+    completed: progress.completed || [],
+    current: progress.current || 1,
+    version: DATA_VERSION,
+    exportedAt: Date.now(),
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave))
+}
+
+export function mergeProgress(existing, imported, totalLevels) {
+  const mergedCompleted = Array.from(new Set([...(existing.completed || []), ...(imported.completed || [])]))
+  mergedCompleted.sort((a, b) => a - b)
+
+  const maxValidCurrent = Math.min(
+    Math.max(existing.current || 1, imported.current || 1, mergedCompleted.length + 1),
+    totalLevels + 1
+  )
+
+  const cleanedCompleted = mergedCompleted.filter(id => id >= 1 && id <= totalLevels)
+
+  return {
+    completed: cleanedCompleted,
+    current: maxValidCurrent,
+    version: DATA_VERSION,
+    mergedAt: Date.now(),
+  }
+}
+
+export function createExportData(progress, totalLevels) {
+  return {
+    version: DATA_VERSION,
+    exportedAt: Date.now(),
+    app: 'optical-engineer',
+    totalLevels,
+    progress: {
+      completed: [...progress.completed],
+      current: progress.current,
+    },
+  }
+}
+
+export function parseImportData(fileContent, totalLevels) {
+  try {
+    const data = JSON.parse(fileContent)
+
+    if (!data || typeof data !== 'object') {
+      return { success: false, error: '文件内容不是有效的JSON格式' }
+    }
+
+    if (data.app && data.app !== 'optical-engineer') {
+      return { success: false, error: '这不是本游戏的存档文件' }
+    }
+
+    if (typeof data.version === 'undefined' && data.completed) {
+      const result = validateProgress(data)
+      if (!result.valid) {
+        return { success: false, error: result.error }
+      }
+      return {
+        success: true,
+        data: {
+          completed: data.completed,
+          current: data.current,
+          version: 0,
+        },
+      }
+    }
+
+    if (typeof data.version !== 'number' || data.version < 0) {
+      return { success: false, error: '无效的版本号' }
+    }
+
+    if (data.version > DATA_VERSION) {
+      return {
+        success: false,
+        error: `存档版本过高（v${data.version}），请更新游戏到最新版本后再导入`,
+      }
+    }
+
+    if (!data.progress || typeof data.progress !== 'object') {
+      return { success: false, error: '缺少 progress 字段' }
+    }
+
+    const result = validateProgress(data.progress)
+    if (!result.valid) {
+      return { success: false, error: result.error }
+    }
+
+    if (data.totalLevels && data.totalLevels > totalLevels) {
+      return {
+        success: false,
+        error: `存档包含 ${data.totalLevels} 个关卡，但当前游戏只有 ${totalLevels} 个关卡，请更新游戏`,
+      }
+    }
+
+    return {
+      success: true,
+      data: {
+        completed: data.progress.completed,
+        current: data.progress.current,
+        version: data.version,
+        exportedAt: data.exportedAt,
+      },
+    }
+  } catch (e) {
+    if (e instanceof SyntaxError) {
+      return { success: false, error: '文件损坏或不是有效的JSON格式' }
+    }
+    return { success: false, error: `解析失败：${e.message}` }
+  }
+}
+
+export function exportToFile(progress, totalLevels) {
+  const exportData = createExportData(progress, totalLevels)
+  const jsonStr = JSON.stringify(exportData, null, 2)
+  const blob = new Blob([jsonStr], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+
+  const timestamp = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+  const filename = `optical-engineer-save-${timestamp}${EXPORT_FILE_EXT}`
+
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}
+
+export function importFromFile(file) {
+  return new Promise((resolve) => {
+    if (!file) {
+      resolve({ success: false, error: '未选择文件' })
+      return
+    }
+
+    const maxSize = 100 * 1024
+    if (file.size > maxSize) {
+      resolve({ success: false, error: `文件过大（${Math.round(file.size / 1024)}KB），最大允许 ${maxSize / 1024}KB` })
+      return
+    }
+
+    const validExts = [EXPORT_FILE_EXT, '.json']
+    const hasValidExt = validExts.some(ext => file.name.toLowerCase().endsWith(ext))
+    if (!hasValidExt) {
+      resolve({ success: false, error: `文件格式不正确，请选择 ${EXPORT_FILE_EXT} 或 .json 文件` })
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      try {
+        const content = e.target.result
+        resolve({ success: true, content })
+      } catch (err) {
+        resolve({ success: false, error: '读取文件失败' })
+      }
+    }
+    reader.onerror = () => {
+      resolve({ success: false, error: '文件读取错误' })
+    }
+    reader.readAsText(file)
+  })
+}
+
+export function resetProgress() {
+  localStorage.removeItem(STORAGE_KEY)
+  return { completed: [], current: 1, version: DATA_VERSION }
+}

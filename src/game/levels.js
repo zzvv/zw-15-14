@@ -1,3 +1,5 @@
+import { getLevelProgress as getProgress, saveLevelProgress as saveProgress } from './storage'
+
 export const LEVELS = [
   {
     id: 1,
@@ -243,15 +245,9 @@ export const LEVELS = [
 ];
 
 export function getLevelProgress() {
-  try {
-    const raw = localStorage.getItem('optical-engineer-progress');
-    if (!raw) return { completed: [], current: 1 };
-    return JSON.parse(raw);
-  } catch {
-    return { completed: [], current: 1 };
-  }
+  return getProgress();
 }
 
 export function saveLevelProgress(progress) {
-  localStorage.setItem('optical-engineer-progress', JSON.stringify(progress));
+  saveProgress(progress);
 }

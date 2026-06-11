@@ -185,7 +185,14 @@ function App() {
   }
 
   if (screen === 'levels') {
-    return <LevelSelect progress={progress} onSelect={startLevel} onBack={() => setScreen('start')} />
+    return (
+      <LevelSelect
+        progress={progress}
+        onSelect={startLevel}
+        onBack={() => setScreen('start')}
+        onProgressUpdate={setProgress}
+      />
+    )
   }
 
   return (
