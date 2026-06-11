@@ -2,7 +2,7 @@ export const STORAGE_KEY = 'optical-engineer-progress'
 export const DATA_VERSION = 1
 export const EXPORT_FILE_EXT = '.optp'
 
-export function validateProgress(data, totalLevels) {
+export function validateProgress(data, totalLevels, strict = false) {
   if (!data || typeof data !== 'object') {
     return { valid: false, error: '无效的数据格式' }
   }
@@ -24,6 +24,37 @@ export function validateProgress(data, totalLevels) {
       return { valid: false, error: `通关记录包含超出范围的关卡（第 ${outOfRange[0]} 关）` }
     }
   }
+
+  if (strict) {
+    const uniqueSorted = Array.from(new Set(data.completed)).sort((a, b) => a - b)
+    for (let i = 0; i < uniqueSorted.length; i++) {
+      if (uniqueSorted[i] !== i + 1) {
+        const missing = i + 1
+        const hasUnexpected = uniqueSorted[i]
+        return {
+          valid: false,
+          error: missing < hasUnexpected
+            ? `通关记录缺少前置关卡：第 ${missing} 关未通关却标记了第 ${hasUnexpected} 关`
+            : `通关记录缺少前置关卡：第 ${missing} 关未通关`,
+        }
+      }
+    }
+    if (uniqueSorted.length > 0) {
+      const maxCompleted = uniqueSorted[uniqueSorted.length - 1]
+      if (data.current > maxCompleted + 1) {
+        return {
+          valid: false,
+          error: `解锁进度与通关记录不匹配：当前解锁到第 ${data.current} 关，但只通关到第 ${maxCompleted} 关`,
+        }
+      }
+    } else if (data.current > 1) {
+      return {
+        valid: false,
+        error: `解锁进度与通关记录不匹配：无任何通关记录却解锁到第 ${data.current} 关`,
+      }
+    }
+  }
+
   return { valid: true }
 }
 
@@ -135,7 +166,7 @@ export function parseImportData(fileContent, totalLevels) {
     }
 
     if (typeof data.version === 'undefined' && data.completed) {
-      const result = validateProgress(data, totalLevels)
+      const result = validateProgress(data, totalLevels, true)
       if (!result.valid) {
         return { success: false, error: `存档格式不匹配：${result.error}` }
       }
@@ -164,7 +195,7 @@ export function parseImportData(fileContent, totalLevels) {
       return { success: false, error: '存档格式不匹配：缺少 progress 字段' }
     }
 
-    const result = validateProgress(data.progress, totalLevels)
+    const result = validateProgress(data.progress, totalLevels, true)
     if (!result.valid) {
       return { success: false, error: `存档格式不匹配：${result.error}` }
     }
